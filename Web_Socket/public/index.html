@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Private Chat</title>
+  <style>
+    :root {
+      --primary-strong: #075E54;
+      --primary: #128C7E;
+      --primary-light: #25D366;
+      --notification-dot: #25d366;
+      --bg-color: #E5DDD5;
+      --bg-color-deep: #D0D0D0;
+      --panel-color: #FFFFFF;
+      --text-primary: #111;
+      --text-secondary: #555;
+      --received-bubble: #FFFFFF;
+      --sent-bubble: #DCF8C6;
+      --hover-color: #f0f0f0;
+      --font-family: 'Segoe UI',-apple-system, BlinkMacSystemFont, Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      display: flex;
+      font-family: var(--font-family);
+      height: 100vh;
+      margin: 0;
+      background-color: var(--bg-color-deep);
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 35%; max-width: 400px; min-width: 300px;
+      display: flex; flex-direction: column;
+      background-color: var(--panel-color);
+      border-right: 1px solid #e0e0e0;
+    }
+    .sidebar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.75rem 1rem; background-color: #f0f2f5;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .sidebar-header h2 { margin: 0; font-size: 1.2rem; color: var(--text-secondary); }
+ #chat-window {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  
+  /* background settings */
+  background-color: var(--bg-color); /* हल्का सा overlay color */
+  background-image: url("https://media.istockphoto.com/id/1403848173/vector/vector-online-chatting-pattern-online-chatting-seamless-background.jpg?s=612x612&w=0&k=20&c=W3O15mtJiNlJuIgU6S9ZlnzM_yCE27eqwTCfXGYwCSo=");
+  background-repeat: repeat;
+  background-size: 300px 300px;
+
+  /* overlay mode */
+  background-blend-mode: overlay; 
+
+  /* text color */
+  color: var(--text-primary);
+}
+
+
+    .chat-header {
+      padding: 0.75rem 1.5rem; background-color: #f0f2f5; color: var(--text-secondary);
+      font-weight: bold; font-size: 1.1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      border-bottom: 1px solid #e0e0e0;
+    }
+    #login-container {
+      margin: auto; padding: 2rem; background-color: var(--panel-color);
+      border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    #login-container input {
+      font-size: 1rem; padding: 0.75rem; border-radius: 20px;
+      border: 1px solid var(--bg-color-deep); margin-right: 0.5rem;
+      background-color: #f0f2f5; color: var(--text-primary);
+    }
+    #login-container button {
+      font-size: 1rem; padding: 0.75rem 1.5rem; border-radius: 20px; border: none;
+      background-color: var(--primary-light); color: white; cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    #login-container button:hover { background-color: var(--primary); }
+
+    #user-list { list-style: none; padding: 0; margin: 0; flex-grow: 1; overflow-y: auto; }
+    #user-list li {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 1rem; cursor: pointer;
+      border-bottom: 1px solid var(--hover-color);
+      transition: background-color 0.2s;
+    }
+    #user-list li:hover { background-color: var(--hover-color); }
+    #user-list li.active { background-color: #e9e9e9; color: var(--text-primary); }
+    .notification-dot {
+        width: 10px; height: 10px; border-radius: 50%;
+        background-color: var(--notification-dot);
+        opacity: 0; transition: opacity 0.3s;
+    }
+    #user-list li.has-unread .notification-dot { opacity: 1; }
+    #user-list-placeholder {
+        padding: 2rem; text-align: center; color: var(--text-secondary);
+    }
+
+    #messages {
+      flex-grow: 1; padding: 1.5rem; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+  #messages li {
+  display: flex;
+  max-width: 75%;
+  animation: message-in 0.3s ease-out forwards;
+}
+
+/* Received message → left */
+#messages li:not(.my-message) {
+  justify-content: flex-start;
+  align-self: flex-start;
+}
+
+/* Sent message → right */
+#messages li.my-message {
+  justify-content: flex-end;
+  align-self: flex-end;
+}
+
+    .message-bubble {
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  word-wrap: break-word;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  color: var(--text-primary); /* ensure visible */
+}
+
+#messages li.my-message .message-bubble {
+  background-color: var(--sent-bubble);
+  border-top-right-radius: 0;
+  margin-left: auto;   /* Push towards right */
+}
+
+#messages li:not(.my-message) .message-bubble {
+  background-color: var(--received-bubble);
+  border-top-left-radius: 0;
+  margin-right: auto;  /* Push towards left */
+}
+
+.message-time {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  text-align: right;
+}
+
+#messages li.my-message .message-time {
+  text-align: right;
+}
+#messages li:not(.my-message) .message-time {
+  text-align: left;
+}
+#messages li.my-message .message-time {
+  text-align: right;
+}
+#messages li:not(.my-message) .message-time {
+  text-align: left;
+}
+
+#messages li.my-message .message-time {
+  text-align: right;
+}
+#messages li:not(.my-message) .message-time {
+  text-align: left;
+}
+
+.message-bubble {
+  position: relative;
+}
+
+.message-time {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  display: block;
+}
+
+#screens {
+  margin-bottom: 60px; /* nav bar ke liye space */
+}
+
+.screen {
+  display: none;
+  padding: 20px;
+}
+
+.screen.active {
+  display: block;
+}
+
+#bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  background: #fff;
+  border-top: 1px solid #ddd;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.nav-item {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #555;
+  cursor: pointer;
+}
+
+.nav-item i {
+  font-size: 20px;
+  display: block;
+  margin-bottom: 3px;
+}
+
+.nav-item.active {
+  color: var(--primary); /* WhatsApp green */
+}
+
+
+
+
+
+
+    #form {
+  position: fixed;
+  bottom: 60px; /* nav bar ki height ke upar */
+  left: 26.1%;    /* sidebar ke baad start hoga */
+  right: 0;
+  background: #fff;
+  padding: 10px;
+  border-top: 1px solid #ddd;
+  display: flex;
+}
+
+    #input {
+      flex-grow: 1; padding: 0.9rem; border: none; border-radius: 25px;
+      background-color: var(--panel-color); color: var(--text-primary); font-size: 1rem;
+    }
+    #input:disabled { background-color: var(--hover-color); cursor: not-allowed; }
+    #form button {
+      background: var(--primary); border: none; width: 50px; height: 50px; border-radius: 50%;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background-color 0.2s;
+    }
+    #form button:hover { background: var(--primary-strong); }
+    #form button svg { width: 24px; height: 24px; fill: white; }
+    
+    #placeholder {
+        margin: auto; text-align: center; color: var(--text-secondary);
+    }
+    #placeholder h3 { margin-bottom: 0.5rem; }
+    
+    @keyframes message-in {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .chat-list, .calls-list {
+  list-style: none;
+  padding: 0;
+}
+
+.chat-list li, .calls-list li {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.chat-list img, .calls-list img {
+  border-radius: 50%;
+  margin-right: 10px;
+}
+
+.chat-list .time, .calls-list i {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: gray;
+}
+
+.status {
+  padding: 10px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.status-item img {
+  border-radius: 50%;
+  margin-right: 10px;
+}
+
+.community {
+  padding: 15px;
+  border-bottom: 1px solid #eee;
+}
+
+
+  </style>
+</head>
+<body>
+
+  <div id="login-container">
+    <h2>Enter your username</h2>
+    <input id="username-input" autocomplete="off" />
+    <button id="login-button">Join Chat</button>
+  </div>
+
+  <div id="chat-container" style="display: none; width: 100%; height: 100%;">
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <h2>ConnectUs</h2>
+      </div>
+      <ul id="user-list"></ul>
+      <div id="user-list-placeholder" style="display: none;">
+        <p>Waiting for other users to join...</p>
+      </div>
+    </div>
+    <div id="chat-window">
+        <div id="chat-header" class="chat-header" style="display: none;"></div>
+        <div id="placeholder">
+            <h3>Welcome to Private Chat</h3>
+            <p>Select a user from the list to start messaging.</p>
+        </div>
+        <ul id="messages"></ul>
+        <form id="form" action="">
+            <input id="input" autocomplete="off" placeholder="Select a chat to begin" disabled/>
+            <button aria-label="Send Message">
+                <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+            </button>
+        </form>
+    </div>
+  </div>
+
+ <!-- Bottom Nav -->
+<div id="bottom-nav">
+  <div class="nav-item active" data-tab="chats">
+    <i class="fas fa-comment"></i>
+    <span>Chats</span>
+  </div>
+  <div class="nav-item" data-tab="updates">
+    <i class="fas fa-circle-notch"></i>
+    <span>Updates</span>
+  </div>
+  <div class="nav-item" data-tab="communities">
+    <i class="fas fa-users"></i>
+    <span>Communities</span>
+  </div>
+  <div class="nav-item" data-tab="calls">
+    <i class="fas fa-phone"></i>
+    <span>Calls</span>
+  </div>
+</div>
+
+<!-- Screens -->
+<div id="screens">
+  <!-- Chats Screen -->
+  <div class="screen active" id="chats-screen">
+    <h2>Chats</h2>
+    <ul class="chat-list">
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>Aman</strong></p>
+          <p>Hey, how are you?</p>
+        </div>
+        <span class="time">12:30</span>
+      </li>
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>Neha</strong></p>
+          <p>See you tomorrow!</p>
+        </div>
+        <span class="time">11:10</span>
+      </li>
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>Ravi</strong></p>
+          <p>Assignment complete?</p>
+        </div>
+        <span class="time">09:55</span>
+      </li>
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>Meera</strong></p>
+          <p>Happy Birthday 🎉</p>
+        </div>
+        <span class="time">Yesterday</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Updates Screen -->
+  <div class="screen" id="updates-screen">
+    <h2>Updates</h2>
+    <div class="status">
+      <div class="status-item">
+        <img src="https://placehold.co/50x50" alt="">
+        <p><strong>My Status</strong></p>
+        <p>Tap to add status update</p>
+      </div>
+      <hr>
+      <div class="status-item">
+        <img src="https://placehold.co/50x50" alt="">
+        <p><strong>Ravi</strong></p>
+        <p>10 minutes ago</p>
+      </div>
+      <div class="status-item">
+        <img src="https://placehold.co/50x50" alt="">
+        <p><strong>Sneha</strong></p>
+        <p>Yesterday, 8:45 PM</p>
+      </div>
+      <div class="status-item">
+        <img src="https://placehold.co/50x50" alt="">
+        <p><strong>Arjun</strong></p>
+        <p>Yesterday, 6:20 PM</p>
+      </div>
+      <div class="status-item">
+        <img src="https://placehold.co/50x50" alt="">
+        <p><strong>Pooja</strong></p>
+        <p>2 days ago</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Communities Screen -->
+  <div class="screen" id="communities-screen">
+    <h2>Communities</h2>
+    <div class="community">
+      <h3>College Friends</h3>
+      <p>Latest message: “Party at 7 pm!”</p>
+    </div>
+    <div class="community">
+      <h3>Project Group</h3>
+      <p>Latest message: “Submit by Sunday.”</p>
+    </div>
+    <div class="community">
+      <h3>Family</h3>
+      <p>Latest message: “Dinner at 9 pm.”</p>
+    </div>
+    <div class="community">
+      <h3>Cricket Team</h3>
+      <p>Latest message: “Practice tomorrow morning.”</p>
+    </div>
+  </div>
+
+  <!-- Calls Screen -->
+  <div class="screen" id="calls-screen">
+    <h2>Calls</h2>
+    <ul class="calls-list">
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>akashdeep sir</strong></p>
+          <p>Incoming • Today, 2:15 PM</p>
+        </div>
+        <i class="fas fa-phone text-green-500"></i>
+      </li>
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>bhupesh</strong></p>
+          <p>Missed • Yesterday, 9:00 PM</p>
+        </div>
+        <i class="fas fa-phone text-red-500"></i>
+      </li>
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>aditya</strong></p>
+          <p>Outgoing • 2 days ago</p>
+        </div>
+        <i class="fas fa-phone text-green-500"></i>
+      </li>
+      <li>
+        <img src="https://placehold.co/40x40" alt="">
+        <div>
+          <p><strong>Raj</strong></p>
+          <p>Missed • 3 days ago</p>
+        </div>
+        <i class="fas fa-phone text-red-500"></i>
+      </li>
+    </ul>
+  </div>
+</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    // Page Elements
+    const loginContainer = document.getElementById('login-container');
+    const chatContainer = document.getElementById('chat-container');
+    const usernameInput = document.getElementById('username-input');
+    const loginButton = document.getElementById('login-button');
+    const userList = document.getElementById('user-list');
+    const userListPlaceholder = document.getElementById('user-list-placeholder');
+    const messages = document.getElementById('messages');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const chatHeader = document.getElementById('chat-header');
+    const placeholder = document.getElementById('placeholder');
+
+    let myUsername = '';
+    let activeRecipient = '';
+    const messageStore = {};
+
+    // --- CHAT LOGIC ---
+    const createMessageElement = (sender, message, time) => {
+        const li = document.createElement('li');
+        const safeMessage = message.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        li.innerHTML = `
+            <div class="message-bubble">
+                <div class="message-text">${safeMessage}</div>
+                <div class="message-time">${time}</div>
+            </div>
+        `;
+        if (sender === myUsername) li.classList.add('my-message');
+        messages.appendChild(li);
+        messages.scrollTop = messages.scrollHeight;
+    };
+
+    const handleLogin = () => {
+        const username = usernameInput.value.trim();
+        if (username) {
+            myUsername = username;
+            socket.emit('add user', username);
+            loginContainer.style.display = 'none';
+            chatContainer.style.display = 'flex';
+        }
+    };
+    loginButton.addEventListener('click', handleLogin);
+    usernameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleLogin();
+    });
+
+    socket.on('update users', (users) => {
+        const otherUsers = users.filter(user => user !== myUsername);
+        userList.innerHTML = '';
+
+        if (otherUsers.length === 0) {
+            userListPlaceholder.style.display = 'block';
+        } else {
+            userListPlaceholder.style.display = 'none';
+            otherUsers.forEach(user => {
+                const li = document.createElement('li');
+                li.dataset.username = user;
+                li.innerHTML = `<div class="notification-dot"></div><span>${user}</span>`;
+                
+                li.addEventListener('click', () => {
+                    activeRecipient = user;
+                    chatHeader.textContent = activeRecipient;
+                    chatHeader.style.display = 'block';
+                    placeholder.style.display = 'none';
+
+                    document.querySelectorAll('#user-list li').forEach(el => el.classList.remove('active'));
+                    li.classList.add('active');
+                    li.classList.remove('has-unread');
+
+                    messages.innerHTML = '';
+                    const chatHistory = messageStore[user] || [];
+                    chatHistory.forEach(msg => createMessageElement(msg.sender, msg.message, msg.time));
+
+                    input.disabled = false;
+                    input.placeholder = `Message ${user}`;
+                    input.focus();
+                });
+                userList.appendChild(li);
+            });
+        }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+      if (message && activeRecipient) {
+        const msgData = { recipient: activeRecipient, message, time, sender: myUsername };
+        socket.emit('private message', msgData);
+        
+        if (!messageStore[activeRecipient]) messageStore[activeRecipient] = [];
+        messageStore[activeRecipient].push(msgData);
+        createMessageElement(myUsername, message, time);
+        
+        input.value = '';
+      }
+    });
+    
+    socket.on('private message', ({ sender, message, time }) => {
+        if (!messageStore[sender]) messageStore[sender] = [];
+        messageStore[sender].push({ sender, message, time });
+
+        if (sender === activeRecipient) {
+            createMessageElement(sender, message, time);
+        } else {
+            const userLi = document.querySelector(`#user-list li[data-username="${sender}"]`);
+            if (userLi) userLi.classList.add('has-unread');
+        }
+    });
+
+ const navItems = document.querySelectorAll("#bottom-nav .nav-item");
+const screens = document.querySelectorAll(".screen");
+
+navItems.forEach(item => {
+  item.addEventListener("click", () => {
+    // active state nav
+    navItems.forEach(i => i.classList.remove("active"));
+    item.classList.add("active");
+
+    // show correct screen
+    screens.forEach(s => s.classList.remove("active"));
+    document.getElementById(item.dataset.tab + "-screen").classList.add("active");
+  });
+});
+
+
+
+  </script>
+</body>
+</html>
